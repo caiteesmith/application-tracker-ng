@@ -1,5 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { DatePipe, PercentPipe } from '@angular/common';
+import { CountUp } from '../core/count-up.directive';
 import { BreakdownRow, Insights } from '../core/insights';
 import { Application } from '../core/models';
 
@@ -7,14 +8,14 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
 
 @Component({
   selector: 'app-overview',
-  imports: [DatePipe, PercentPipe],
+  imports: [DatePipe, PercentPipe, CountUp],
   template: `
     @let i = data();
     <section class="hero">
       @if (i.sent) {
         <h1 class="hero-line">
-          🔮 {{ i.sent }} applications in {{ i.weeksSearching }} {{ i.weeksSearching === 1 ? 'week' : 'weeks' }}.
-          <span class="soft">{{ i.replied }} replied, {{ i.interviewed }} reached an interview{{ i.offers ? ', ' + i.offers + (i.offers === 1 ? ' offer' : ' offers') : '' }}.</span>
+          🔮 <span class="hero-grad"><span [countUp]="i.sent"></span> applications in {{ i.weeksSearching }} {{ i.weeksSearching === 1 ? 'week' : 'weeks' }}.</span>
+          &ngsp;<span class="soft">{{ i.replied }} replied, {{ i.interviewed }} reached an interview{{ i.offers ? ', ' + i.offers + (i.offers === 1 ? ' offer' : ' offers') : '' }}.</span>
         </h1>
       } @else {
         <div>
@@ -26,12 +27,12 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
         </div>
       }
       <dl class="pulse">
-        <div><dt>This week</dt><dd>{{ i.thisWeek }}<small>avg {{ i.avgPerWeek }}/wk</small></dd></div>
-        <div><dt>Weekly streak</dt><dd>{{ i.weekStreak }}<small>{{ i.weekStreak === 1 ? 'week' : 'weeks' }}</small></dd></div>
+        <div><dt>This week</dt><dd><span [countUp]="i.thisWeek"></span><small>avg {{ i.avgPerWeek }}/wk</small></dd></div>
+        <div><dt>Weekly streak</dt><dd><span [countUp]="i.weekStreak"></span><small>{{ i.weekStreak === 1 ? 'week' : 'weeks' }}</small></dd></div>
         <div><dt>Last applied</dt><dd>{{ lastApplied() }}</dd></div>
         <div><dt>Typical wait for a reply</dt><dd>{{ i.medianReplyDays ?? '?' }}<small>days</small></dd></div>
-        <div><dt>Still open</dt><dd>{{ i.active }}<small>in progress</small></dd></div>
-        <div [class.pulse-due]="i.followUpsDue > 0"><dt>Follow-ups due</dt><dd>{{ i.followUpsDue }}</dd></div>
+        <div><dt>Still open</dt><dd><span [countUp]="i.active"></span><small>in progress</small></dd></div>
+        <div [class.pulse-due]="i.followUpsDue > 0"><dt>Follow-ups due</dt><dd><span [countUp]="i.followUpsDue"></span></dd></div>
       </dl>
     </section>
 
@@ -43,7 +44,7 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
             <div class="step-bar" [style.width.%]="i.sent ? (step.value / i.sent) * 100 : 0"
               [style.--tone]="step.tone"></div>
           </div>
-          <span class="step-num">{{ step.value }}</span>
+          <span class="step-num" [countUp]="step.value"></span>
           <span class="step-rate">{{ step.rate === null ? '' : (step.rate | percent) }}</span>
         </div>
       }
@@ -184,9 +185,9 @@ export class Overview {
     const i = this.data();
     return [
       { label: 'Sent', value: i.sent, rate: null, tone: 'var(--ink-3)' },
-      { label: 'Replied', value: i.replied, rate: i.replyRate, tone: 'var(--accent)' },
-      { label: 'Interviewed', value: i.interviewed, rate: i.interviewRate, tone: 'var(--s-interview)' },
-      { label: 'Offer', value: i.offers, rate: i.offerRate, tone: 'var(--s-offer)' },
+      { label: 'Replied', value: i.replied, rate: i.replyRate, tone: 'linear-gradient(90deg, var(--g1), var(--g2))' },
+      { label: 'Interviewed', value: i.interviewed, rate: i.interviewRate, tone: 'linear-gradient(90deg, var(--g2), var(--g3))' },
+      { label: 'Offer', value: i.offers, rate: i.offerRate, tone: 'var(--g3)' },
     ];
   });
 

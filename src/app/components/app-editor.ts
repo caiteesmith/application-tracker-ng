@@ -11,6 +11,8 @@ import { companyFromUrl } from '../core/url-company';
 export interface SavedEvent {
   app: Application;
   another: boolean;
+  /** Status before this save; undefined for a new application. */
+  previousStatus?: string;
 }
 
 function inDays(n: number): string {
@@ -306,13 +308,14 @@ export class AppEditor {
     this.showRequired.set(false);
     await this.run(async () => {
       const a = this.app();
+      const previousStatus = a?.status;
       const result = a ? await this.svc.update(a.id, this.toInput()) : await this.svc.create(this.toInput());
       if (another && !a) {
         this.resetNew({ status: v.status ?? 'Applied', location_type: v.location_type ?? 'Remote', applied_date: v.applied_date ?? '' });
         this.focusTitle();
       }
       this.form.markAsPristine();
-      this.saved.emit({ app: result, another });
+      this.saved.emit({ app: result, another, previousStatus });
     });
   }
 

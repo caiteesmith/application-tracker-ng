@@ -10,6 +10,7 @@ import { AppTable } from './components/app-table';
 import { AppEditor, SavedEvent } from './components/app-editor';
 import { Board } from './components/board';
 import { Overview } from './components/overview';
+import { celebrate, isWin } from './core/celebrate';
 import { ProfileEditor } from './components/profile-editor';
 import { ProfileService } from './core/profile.service';
 
@@ -109,14 +110,20 @@ export class App {
     writeStore('theme', this.theme());
   }
 
-  async move(e: { app: Application; status: string }): Promise<void> {
+  async move(e: { app: Application; status: string; at?: { x: number; y: number } }): Promise<void> {
     try {
       await this.svc.updateStatus(e.app.id, e.status);
-      this.flash(`Moved ${e.app.company} to ${e.status}`);
+      if (isWin(e.status, e.app.status)) {
+        celebrate(e.at);
+        this.flash(`${e.app.company}: ${e.status}! 🎉`);
+      } else {
+        this.flash(`Moved ${e.app.company} to ${e.status}`);
+      }
     } catch (err) {
       this.flash(`Couldn't move ${e.app.company}: ${(err as Error).message}`);
     }
   }
+
 
   private flash(msg: string): void {
     this.toast.set(msg);
@@ -153,6 +160,12 @@ export class App {
   }
 
   onSaved(e: SavedEvent): void {
+    if (isWin(e.app.status, e.previousStatus)) {
+      celebrate();
+      this.flash(`${e.app.company}: ${e.app.status}! 🎉`);
+      if (!e.another) this.editing.set(e.app.id);
+      return;
+    }
     if (e.another) {
       this.flash(`Saved ${e.app.company}. Ready for the next one.`);
     } else {

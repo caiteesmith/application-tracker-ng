@@ -30,7 +30,7 @@ import { commuteLabel } from '../core/profile';
           <div class="col-body">
             @for (a of col.apps; track a.id) {
               <article class="bcard" tabindex="0" [attr.draggable]="!readonly()"
-                [class.lifted]="dragId() === a.id"
+                [class.lifted]="dragId() === a.id" [class.popped]="popped() === a.id"
                 (dragstart)="start($event, a)" (dragend)="end()"
                 (click)="open.emit(a)" (keydown.enter)="open.emit(a)">
                 <strong>{{ a.company }}</strong>
@@ -61,7 +61,8 @@ export class Board {
   readonly readonly = input(false);
   readonly workStyles = input<string[]>([]);
   readonly open = output<Application>();
-  readonly move = output<{ app: Application; status: string }>();
+  readonly move = output<{ app: Application; status: string; at?: { x: number; y: number } }>();
+  protected readonly popped = signal<Application['id'] | null>(null);
 
   protected readonly dragId = signal<Application['id'] | null>(null);
   protected readonly overCol = signal<string | null>(null);
@@ -100,7 +101,11 @@ export class Board {
     e.stopPropagation();
     const app = this.apps().find((a) => a.id === this.dragId());
     this.end();
-    if (app && app.status !== status) this.move.emit({ app, status });
+    if (app && app.status !== status) {
+      this.move.emit({ app, status, at: { x: e.clientX, y: e.clientY } });
+      this.popped.set(app.id);
+      setTimeout(() => this.popped() === app.id && this.popped.set(null), 500);
+    }
   }
 
   salary(a: Application): string | null {
