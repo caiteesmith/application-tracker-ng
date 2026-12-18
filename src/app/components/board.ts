@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { daysBetween, parseDate, startOfToday } from '../core/analytics';
-import { Application, BOARD_COLUMNS, BoardColumn } from '../core/models';
+import { Application, BOARD_COLUMNS, BoardColumn, IN_PERSON } from '../core/models';
+import { commuteLabel } from '../core/profile';
 
 @Component({
   selector: 'app-board',
@@ -34,6 +35,7 @@ import { Application, BOARD_COLUMNS, BoardColumn } from '../core/models';
                 (click)="open.emit(a)" (keydown.enter)="open.emit(a)">
                 <strong>{{ a.company }}</strong>
                 @if (due(a); as d) { <span class="bcard-due">{{ d }}</span> }
+                @if (outsideStyles(a)) { <span class="bcard-style" title="Not one of the work styles in your profile">Outside your work styles</span> }
                 <span class="bcard-title">{{ a.title }}</span>
                 <span class="bcard-meta">
                   @if (col.def.statuses.length > 1) {
@@ -41,6 +43,7 @@ import { Application, BOARD_COLUMNS, BoardColumn } from '../core/models';
                   }
                   @if (a.location_type && a.location_type !== 'Unknown') { <span>{{ a.location_type }}</span> }
                   @if (salary(a); as s) { <span>{{ s }}</span> }
+                  @if (commute(a); as c) { <span class="bcard-commute" title="One-way commute, days in office">{{ c }}</span> }
                   @if (age(a); as g) { <span class="age">{{ g }}</span> }
                 </span>
               </article>
@@ -56,6 +59,7 @@ import { Application, BOARD_COLUMNS, BoardColumn } from '../core/models';
 export class Board {
   readonly apps = input.required<Application[]>();
   readonly readonly = input(false);
+  readonly workStyles = input<string[]>([]);
   readonly open = output<Application>();
   readonly move = output<{ app: Application; status: string }>();
 
@@ -104,6 +108,17 @@ export class Board {
     if (a.salary_min && a.salary_max) return `${k(a.salary_min)}–${k(a.salary_max)}`;
     if (a.salary_min || a.salary_max) return k((a.salary_min || a.salary_max)!);
     return null;
+  }
+
+  commute(a: Application): string | null {
+    return IN_PERSON.has(a.location_type ?? '') ? commuteLabel(a.commute_minutes, a.office_days) : null;
+  }
+
+  outsideStyles(a: Application): boolean {
+    const styles = this.workStyles();
+    const loc = a.location_type ?? 'Unknown';
+    const closed = ['Rejected', 'Withdrawn', 'Ghosted', 'Accepted'].includes(a.status);
+    return styles.length > 0 && !closed && loc !== 'Unknown' && !styles.includes(loc);
   }
 
   due(a: Application): string | null {

@@ -31,7 +31,12 @@ type SortKey = 'applied_date' | 'company' | 'title' | 'status' | 'location_type'
               </td>
               <td>{{ a.title }}</td>
               <td><span class="pill" [attr.data-status]="a.status">{{ a.status }}</span></td>
-              <td>{{ a.location_type ?? '–' }}</td>
+              <td>
+                {{ a.location_type ?? '–' }}
+                @if (a.commute_minutes && (a.location_type === 'Hybrid' || a.location_type === 'Onsite')) {
+                  <span class="cell-sub">{{ a.commute_minutes }} min{{ a.office_days ? ', ' + a.office_days + 'd/wk' : '' }}</span>
+                }
+              </td>
               <td class="nowrap">
                 @if (a.salary_min || a.salary_max) {
                   {{ a.salary_min | currency: 'USD' : 'symbol' : '1.0-0' }}–{{ a.salary_max | currency: 'USD' : 'symbol' : '1.0-0' }}

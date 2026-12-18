@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApplicationsService } from '../core/applications.service';
 import { toIsoDate } from '../core/analytics';
 import { AppEditor, SavedEvent } from './app-editor';
+import { ProfileService } from '../core/profile.service';
+import { signal } from '@angular/core';
 
 function fakeService() {
   let id = 0;
@@ -17,7 +19,10 @@ async function setup() {
   const svc = fakeService();
   TestBed.configureTestingModule({
     imports: [AppEditor],
-    providers: [{ provide: ApplicationsService, useValue: svc }],
+    providers: [
+      { provide: ApplicationsService, useValue: svc },
+      { provide: ProfileService, useValue: { profile: signal({ home_location: 'Vernon, NJ' }) } },
+    ],
   });
   const fixture = TestBed.createComponent(AppEditor);
   const saved: SavedEvent[] = [];
@@ -85,6 +90,8 @@ describe('AppEditor: adding an application', () => {
       location_detail: null,
       salary_min: null,
       salary_max: null,
+      commute_minutes: null,
+      office_days: null,
       link_url: null,
       next_follow_up_date: null,
       description_short: null,
@@ -140,5 +147,47 @@ describe('AppEditor: adding an application', () => {
     expect(svc.create).toHaveBeenCalledOnce();
     expect(svc.create.mock.calls[0][0]).toMatchObject({ next_follow_up_date: toIsoDate(week) });
     expect(el).toBeTruthy();
+  });
+
+  it('shows commute fields and directions only for hybrid and onsite roles', async () => {
+    const { el, field, type, click, svc, settle, fixture } = await setup();
+    expect(el.querySelector('.commute')).toBeNull(); // Remote by default
+
+    const loc = field('location_type') as unknown as HTMLSelectElement;
+    loc.value = 'Hybrid';
+    loc.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(el.querySelector('.commute')).not.toBeNull();
+    expect(el.textContent).toContain('Add a location detail to get directions.');
+
+    type('location_detail', 'Morristown, NJ');
+    await fixture.whenStable();
+    const link = [...el.querySelectorAll('a')].find((a) => a.textContent?.includes('Get directions'))!;
+    expect(link.href).toContain('origin=Vernon%2C+NJ');
+    expect(link.href).toContain('destination=Morristown%2C+NJ');
+
+    type('title', 'Engineer');
+    type('company', 'Valley');
+    type('commute_minutes', '45');
+    type('office_days', '3');
+    click('Save application');
+    await settle();
+    expect(svc.create.mock.calls[0][0]).toMatchObject({ location_type: 'Hybrid', commute_minutes: 45, office_days: 3 });
+  });
+
+  it('drops commute values if the role is switched to remote', async () => {
+    const { field, type, click, svc, settle, fixture } = await setup();
+    const loc = field('location_type') as unknown as HTMLSelectElement;
+    loc.value = 'Onsite';
+    loc.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    type('commute_minutes', '60');
+    loc.value = 'Remote';
+    loc.dispatchEvent(new Event('change'));
+    type('title', 'Engineer');
+    type('company', 'Acme');
+    click('Save application');
+    await settle();
+    expect(svc.create.mock.calls[0][0]).toMatchObject({ commute_minutes: null, office_days: null });
   });
 });

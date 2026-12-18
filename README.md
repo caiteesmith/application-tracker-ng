@@ -26,6 +26,13 @@ Log applications, track follow-ups and outcomes, and see how your search is actu
 - Needs attention: overdue or upcoming follow-ups, interviews with no update in 10+ days, applications about to be marked ghosted
 - Applications per week (12 weeks) and a 52-week activity calendar
 
+**Profile and commute**
+- Name, profile photo, home base, target salary, and the work styles you're open to (Edit profile in the account menu)
+- Initials or your photo in the account button; first and last name are asked for at sign-up
+- Hybrid and onsite applications get a commute section: one-way minutes, days in office, and a Get directions link from your home base
+- Commute shows on Board cards and in the List; the Overview shows your average commute and a target-salary line on the salary chart
+- Board cards flag open applications outside your preferred work styles
+
 **Everything else**
 - Accounts and private data via Supabase Auth and Row-Level Security
 - Screenshots of postings in a private Supabase Storage bucket
@@ -59,7 +66,7 @@ supabase/schema.sql          RLS policies + screenshots bucket
 
 ## Setup
 
-1. Run `supabase/schema.sql` in your Supabase project's SQL editor. It enables RLS on `applications` and `snapshots` and creates the private `screenshots` bucket. Your existing tables and data are reused as is.
+1. Run `supabase/schema.sql`, then `supabase/profile.sql`, in your Supabase project's SQL editor. It enables RLS on `applications` and `snapshots` and creates the private `screenshots` bucket. Your existing tables and data are reused as is.
 2. Put your project URL and anon key in `src/environments/environment.ts` (Supabase dashboard > Project Settings > API). The anon key is meant to be public; RLS protects the data.
 3. Install and run:
 

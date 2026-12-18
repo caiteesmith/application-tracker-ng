@@ -39,6 +39,10 @@ export interface Application {
   description_short: string | null;
   notes: string | null;
   next_follow_up_date: string | null;
+  /** One-way commute, for hybrid and onsite roles. */
+  commute_minutes?: number | null;
+  /** Days per week in the office. */
+  office_days?: number | null;
   created_at?: string;
   updated_at?: string;
   /** Display-only: true when the status shows Ghosted because of age, not because it was saved that way. */
@@ -91,3 +95,16 @@ export const BOARD_COLUMNS: BoardColumn[] = [
   { key: 'offer', label: 'Offer', statuses: ['Offer', 'Accepted'] },
   { key: 'closed', label: 'Closed', statuses: ['Rejected', 'Withdrawn', 'Ghosted'] },
 ];
+
+export interface Profile {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  avatar_path: string | null;
+  home_location: string | null;
+  target_salary: number | null;
+  preferred_location_types: string[];
+}
+
+/** Roles where a commute matters. */
+export const IN_PERSON = new Set<string>(['Hybrid', 'Onsite']);

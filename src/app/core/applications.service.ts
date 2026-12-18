@@ -6,7 +6,7 @@ import { SupabaseService } from './supabase.service';
 
 const COLUMNS =
   'id, applied_date, company, title, location_type, location_detail, salary_min, salary_max, ' +
-  'link_url, status, description_short, notes, next_follow_up_date, created_at, updated_at';
+  'link_url, status, description_short, notes, next_follow_up_date, commute_minutes, office_days, created_at, updated_at';
 
 @Injectable({ providedIn: 'root' })
 export class ApplicationsService {

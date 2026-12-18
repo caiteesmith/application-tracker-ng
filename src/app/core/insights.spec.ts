@@ -98,4 +98,18 @@ describe('computeInsights', () => {
     ).followUpsDue;
     expect(n).toBe(2);
   });
+
+  it('averages commutes for in-person roles only', () => {
+    const i = computeInsights(
+      [
+        app({ location_type: 'Hybrid', commute_minutes: 30 }),
+        app({ location_type: 'Onsite', commute_minutes: 60 }),
+        app({ location_type: 'Remote', commute_minutes: 999 }),
+        app({ location_type: 'Hybrid' }),
+      ],
+      today,
+    );
+    expect(i.avgCommute).toBe(45);
+    expect(i.commuteCount).toBe(2);
+  });
 });

@@ -18,7 +18,7 @@
     </button>
     <button class="btn primary new-btn" (click)="newApplication()" [disabled]="svc.isDemo()"
       [title]="svc.isDemo() ? 'Sign in to add applications' : 'New application (N)'">New<span class="hide-sm">&nbsp;application</span></button>
-    <app-account-menu (exportCsv)="exportCsv()" />
+    <app-account-menu (exportCsv)="exportCsv()" (editProfile)="openProfile()" />
   </div>
 </header>
 
@@ -32,7 +32,7 @@
 <main [attr.data-view]="view()">
   @switch (view()) {
     @case ('overview') {
-      <app-overview [data]="insights()" [canAdd]="!svc.isDemo()" (open)="open($event)" (add)="newApplication()" />
+      <app-overview [data]="insights()" [targetSalary]="targetSalary()" [canAdd]="!svc.isDemo()" (open)="open($event)" (add)="newApplication()" />
     }
     @default {
       <div class="toolbar">
@@ -59,7 +59,7 @@
           <button class="btn primary new-btn" (click)="newApplication()">Add your first application</button>
         </div>
       } @else if (view() === 'board') {
-        <app-board [apps]="filtered()" [readonly]="svc.isDemo()" (open)="open($event)" (move)="move($event)" />
+        <app-board [apps]="filtered()" [readonly]="svc.isDemo()" [workStyles]="workStyles()" (open)="open($event)" (move)="move($event)" />
       } @else {
         <app-table [rows]="filtered()" [selectedId]="editing()" (select)="open($event)" />
       }
@@ -78,4 +78,9 @@
     [readonly]="svc.isDemo()"
     (closed)="editing.set(null)"
     (saved)="onSaved($event)" />
+}
+
+@if (profileOpen()) {
+  <div class="scrim" (click)="profileOpen.set(false)"></div>
+  <app-profile-editor (closed)="profileOpen.set(false)" (saved)="profileSaved()" />
 }

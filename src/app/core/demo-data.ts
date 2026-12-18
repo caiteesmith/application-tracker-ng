@@ -111,5 +111,8 @@ export const DEMO_APPLICATIONS: Application[] = [
     updated_at: daysAgo(updated) + 'T12:00:00Z',
     salary_min: sal?.[0] ?? null,
     salary_max: sal?.[1] ?? null,
+    // Sample commutes for in-person roles so the demo shows them.
+    commute_minutes: loc === 'Hybrid' || loc === 'Onsite' ? 20 + ((i * 7) % 45) : null,
+    office_days: loc === 'Hybrid' ? 3 : loc === 'Onsite' ? 5 : null,
   })),
 ];

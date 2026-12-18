@@ -177,13 +177,42 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 /* Account menu */
 .acct { position: relative; }
 .avatar {
+  display: inline-grid; place-items: center; flex: none; overflow: hidden; padding: 0;
   width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
   background: var(--ink); color: var(--paper); font: 600 13px 'Public Sans Variable', sans-serif;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.lg { width: 44px; height: 44px; font-size: 15px; cursor: default; }
+.avatar.xl { width: 72px; height: 72px; font-size: 24px; cursor: default; }
+.photo-row { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }
+.photo-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; .hint { margin: 0; } }
+.file-btn { margin: 0; color: var(--ink); input { display: none; } }
+label .hint { display: block; margin-top: 4px; }
+.styles {
+  margin-bottom: 14px;
+  legend { font-size: 13px; color: var(--ink-2); margin-bottom: 6px; padding: 0; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+}
+.chip {
+  padding: 5px 12px; border-radius: 99px; font: inherit; font-size: 13px; cursor: pointer;
+  background: transparent; color: var(--ink-2); border: 1px solid var(--rule);
+  &.on { background: var(--accent-wash); color: var(--ink); border-color: var(--accent); }
+}
+.commute {
+  padding: 12px 14px 0; margin-bottom: 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--rule-2);
+  label { margin-bottom: 12px; }
+  .commute-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;
+    > span:first-child { font-size: 13px; font-weight: 600; } .hint { margin: 0; text-align: right; } }
 }
 .pop {
   position: absolute; right: 0; top: calc(100% + 8px); width: 300px; z-index: 30;
   background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 16px;
   box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.pop-who {
+  display: flex; gap: 12px; align-items: center; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--rule-2);
+  > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+  .pop-email { margin: 0; }
 }
 .pop-email { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); word-break: break-all; }
 .pop-item {
@@ -268,13 +297,20 @@ main[data-view='board'] { max-width: none; }
   background: var(--ink-3); opacity: 0.7;
   &.replied { background: var(--accent); opacity: 1; height: 30px; }
 }
+.strip-target {
+  position: absolute; top: -14px; bottom: 0; width: 0; border-left: 2px dashed var(--ink);
+  b { position: absolute; top: -4px; left: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; color: var(--ink); }
+}
 .strip-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
 .strip-key {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; font-size: 12px; color: var(--ink-2);
   i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--ink-3); margin-left: 8px;
-    &:first-child { margin-left: 0; } &.replied { background: var(--accent); } &.band { background: var(--accent-wash); border: 1px solid var(--rule); } }
+    &:first-child { margin-left: 0; } &.replied { background: var(--accent); } &.band { background: var(--accent-wash); border: 1px solid var(--rule); }
+    &.target { width: 0; height: 12px; border-left: 2px dashed var(--ink); background: none; border-radius: 0; } }
 }
 .sal-facts {
+  .wide { grid-column: 1 / -1; }
+  dd small { font-family: 'Public Sans Variable', sans-serif; font-size: 13px; font-weight: 400; color: var(--ink-2); }
   display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--rule-2);
   dt { font-size: 13px; color: var(--ink-2); }
   dd { margin: 2px 0 0; font-family: 'Bricolage Grotesque Variable', sans-serif; font-size: 20px; font-weight: 600; }
@@ -345,6 +381,9 @@ main[data-view='board'] { max-width: none; }
   &.lifted { opacity: 0.4; }
 }
 .bcard-title { font-size: 13px; color: var(--ink-2); }
+.bcard-style { font-size: 12px; font-weight: 500; color: var(--s-withdrawn); }
+.bcard-commute { white-space: nowrap; }
+.cell-sub { display: block; font-size: 12px; color: var(--ink-2); }
 .bcard-due { font-size: 12px; font-weight: 600; color: var(--warn); }
 .bcard-meta {
   display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; font-size: 12px; color: var(--ink-2);

@@ -3,7 +3,9 @@ import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toIsoDate } from '../core/analytics';
 import { ApplicationsService } from '../core/applications.service';
-import { Application, ApplicationInput, LOCATION_TYPES, Snapshot, STATUS_OPTIONS } from '../core/models';
+import { Application, ApplicationInput, IN_PERSON, LOCATION_TYPES, Snapshot, STATUS_OPTIONS } from '../core/models';
+import { directionsUrl } from '../core/profile';
+import { ProfileService } from '../core/profile.service';
 import { companyFromUrl } from '../core/url-company';
 
 export interface SavedEvent {
@@ -56,6 +58,22 @@ function inDays(n: number): string {
             </label>
             <label>Location detail <input formControlName="location_detail" placeholder="City, state" /></label>
           </div>
+          @if (inPerson()) {
+            <div class="commute">
+              <div class="commute-head">
+                <span>Commute</span>
+                @if (directions(); as url) {
+                  <a class="btn ghost sm" [href]="url" target="_blank" rel="noopener">Get directions</a>
+                } @else if (!readonly()) {
+                  <span class="hint">{{ homeBase() ? 'Add a location detail to get directions.' : 'Add your home base in your profile to get directions.' }}</span>
+                }
+              </div>
+              <div class="grid2">
+                <label>One way (minutes) <input type="number" min="0" max="600" step="5" formControlName="commute_minutes" placeholder="e.g. 45" /></label>
+                <label>Days in office per week <input type="number" min="0" max="7" step="1" formControlName="office_days" placeholder="e.g. 3" /></label>
+              </div>
+            </div>
+          }
           <div class="grid2">
             <label>Salary min <input type="number" min="0" step="1000" formControlName="salary_min" placeholder="Base" /></label>
             <label>Salary max <input type="number" min="0" step="1000" formControlName="salary_max" placeholder="Base" /></label>
@@ -138,6 +156,7 @@ function inDays(n: number): string {
 export class AppEditor {
   private readonly fb = inject(FormBuilder);
   private readonly svc = inject(ApplicationsService);
+  private readonly profiles = inject(ProfileService);
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('titleInput');
 
   readonly app = input<Application | null>(null);
@@ -153,6 +172,12 @@ export class AppEditor {
   protected readonly confirmDelete = signal(false);
   protected readonly snapshots = signal<Snapshot[]>([]);
 
+  protected readonly homeBase = () => this.profiles.profile()?.home_location ?? null;
+  private readonly locationType = signal<string>('Remote');
+  private readonly locationDetail = signal<string>('');
+  protected readonly inPerson = () => IN_PERSON.has(this.locationType());
+  protected readonly directions = () => directionsUrl(this.homeBase(), this.locationDetail() || null);
+
   /** Company filled from the URL; overwritten by later pastes but never over a name the user typed. */
   private autoCompany: string | null = null;
 
@@ -166,12 +191,16 @@ export class AppEditor {
     location_detail: [''],
     salary_min: [null as number | null],
     salary_max: [null as number | null],
+    commute_minutes: [null as number | null],
+    office_days: [null as number | null],
     next_follow_up_date: [''],
     description_short: [''],
     notes: [''],
   });
 
   constructor() {
+    this.form.controls.location_type.valueChanges.subscribe((v) => this.locationType.set(v ?? 'Unknown'));
+    this.form.controls.location_detail.valueChanges.subscribe((v) => this.locationDetail.set((v ?? '').trim()));
     effect(() => {
       const a = this.app();
       untracked(() => this.load(a));
@@ -198,6 +227,8 @@ export class AppEditor {
         location_detail: a.location_detail ?? '',
         salary_min: a.salary_min,
         salary_max: a.salary_max,
+        commute_minutes: a.commute_minutes ?? null,
+        office_days: a.office_days ?? null,
         next_follow_up_date: a.next_follow_up_date ?? '',
         description_short: a.description_short ?? '',
         notes: a.notes ?? '',
@@ -246,6 +277,7 @@ export class AppEditor {
     const v = this.form.getRawValue();
     const str = (s: string | null | undefined) => (s ?? '').trim() || null;
     const num = (n: number | null | undefined) => (n == null || Number.isNaN(Number(n)) || Number(n) === 0 ? null : Number(n));
+    const inPerson = IN_PERSON.has(v.location_type ?? '');
     return {
       company: v.company!.trim(),
       title: v.title!.trim(),
@@ -255,6 +287,8 @@ export class AppEditor {
       location_detail: str(v.location_detail),
       salary_min: num(v.salary_min),
       salary_max: num(v.salary_max),
+      commute_minutes: inPerson ? num(v.commute_minutes) : null,
+      office_days: inPerson ? num(v.office_days) : null,
       link_url: str(v.link_url),
       next_follow_up_date: str(v.next_follow_up_date),
       description_short: str(v.description_short),

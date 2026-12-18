@@ -23,8 +23,13 @@ export class SupabaseService {
     if (error) throw error;
   }
 
-  async signUp(email: string, password: string): Promise<boolean> {
-    const { data, error } = await this.client.auth.signUp({ email, password });
+  async signUp(email: string, password: string, firstName = '', lastName = ''): Promise<boolean> {
+    const { data, error } = await this.client.auth.signUp({
+      email,
+      password,
+      // Kept on the auth user so the profile can be created after email confirmation.
+      options: { data: { first_name: firstName.trim(), last_name: lastName.trim() } },
+    });
     if (error) throw error;
     // No session back means email confirmation is on.
     return !data.session;

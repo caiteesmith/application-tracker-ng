@@ -67,19 +67,26 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
             @if (i.salary.avgMin && i.salary.avgMax) {
               <span class="strip-band" [style.left.%]="pos(i.salary.avgMin)" [style.width.%]="pos(i.salary.avgMax) - pos(i.salary.avgMin)"></span>
             }
+            @if (target(); as t) {
+              <span class="strip-target" [style.left.%]="pos(clamp(t))" [title]="'Your target: ' + k(t)"><b>Target {{ k(t) }}</b></span>
+            }
             @for (p of i.salary.points; track $index) {
               <span class="strip-tick" [class.replied]="p.replied" [style.left.%]="pos(p.mid)"
                 [title]="p.company + ': ' + k(p.lo) + (p.hi !== p.lo ? '–' + k(p.hi) : '')"></span>
             }
           </div>
           <div class="strip-axis"><span>{{ k(i.salary.lowest!) }}</span><span>{{ k(i.salary.highest!) }}</span></div>
-          <p class="strip-key"><i class="replied"></i> replied <i></i> no reply yet <i class="band"></i> average range</p>
+          <p class="strip-key"><i class="replied"></i> replied <i></i> no reply yet <i class="band"></i> average range
+            @if (target()) { <i class="target"></i> your target }</p>
 
           <dl class="sal-facts">
             <div><dt>Median midpoint</dt><dd>{{ k(i.salary.medianMid!) }}</dd></div>
             <div><dt>Lowest seen</dt><dd>{{ k(i.salary.lowest!) }}</dd></div>
             <div><dt>Highest seen</dt><dd>{{ k(i.salary.highest!) }}</dd></div>
             <div><dt>Roles that replied</dt><dd>{{ i.salary.avgMidReplied ? k(i.salary.avgMidReplied) : '?' }}</dd></div>
+            @if (target(); as t) {
+              <div class="wide"><dt>Range reaches your target</dt><dd>{{ atOrAbove() }} <small>of {{ i.salary.listed }} with listed pay</small></dd></div>
+            }
           </dl>
         } @else {
           <p class="empty-note">Add a salary range to an application to see what roles are paying.</p>
@@ -105,6 +112,9 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
           </div>
         } @empty {
           <p class="empty-note">No applications sent yet.</p>
+        }
+        @if (tab() === 'byLocation' && i.avgCommute) {
+          <p class="bd-foot">Average one-way commute for hybrid and onsite roles: {{ i.avgCommute }} min ({{ i.commuteCount }} with a commute logged).</p>
         }
       </section>
 
@@ -153,6 +163,12 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
 export class Overview {
   readonly data = input.required<Insights>();
   readonly canAdd = input(false);
+  readonly targetSalary = input<number | null>(null);
+  protected readonly target = computed(() => this.targetSalary() || null);
+  protected readonly atOrAbove = computed(() => {
+    const t = this.target();
+    return t === null ? 0 : this.data().salary.points.filter((p) => p.hi >= t).length;
+  });
   readonly open = output<Application>();
   readonly add = output<void>();
 
@@ -200,6 +216,12 @@ export class Overview {
 
   k(n: number): string {
     return `$${Math.round(n / 1000)}k`;
+  }
+
+  clamp(v: number): number {
+    const { lowest, highest } = this.data().salary;
+    if (lowest === null || highest === null) return v;
+    return Math.min(highest, Math.max(lowest, v));
   }
 
   /** Position on the salary strip, 0..100, with a little padding at the ends. */

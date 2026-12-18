@@ -53,6 +53,9 @@ export interface Insights {
   bySalary: BreakdownRow[];
   salary: SalaryStats;
   followUpsDue: number;
+  /** Average one-way commute across hybrid and onsite applications that have one. */
+  avgCommute: number | null;
+  commuteCount: number;
 }
 
 const sentOnly = (apps: Application[]) => apps.filter((a) => a.status !== 'Wishlist');
@@ -199,7 +202,13 @@ export function computeInsights(all: Application[], today = startOfToday()): Ins
     return !!f && f <= today && !CLOSED_STATUSES.has(a.status) && a.status !== 'Wishlist';
   }).length;
 
+  const commutes = apps
+    .filter((a) => (a.location_type === 'Hybrid' || a.location_type === 'Onsite') && a.commute_minutes)
+    .map((a) => a.commute_minutes as number);
+
   return {
+    avgCommute: commutes.length ? Math.round(commutes.reduce((s, n) => s + n, 0) / commutes.length) : null,
+    commuteCount: commutes.length,
     sent,
     replied,
     interviewed,

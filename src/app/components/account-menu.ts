@@ -1,5 +1,6 @@
-import { Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { Component, ElementRef, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ProfileService } from '../core/profile.service';
 import { SupabaseService } from '../core/supabase.service';
 
 @Component({
@@ -9,8 +10,13 @@ import { SupabaseService } from '../core/supabase.service';
   template: `
     <div class="acct">
       @if (sb.user()) {
-        <button class="avatar" (click)="openMenu.set(!openMenu())" [attr.aria-expanded]="openMenu()" aria-label="Account">
-          {{ initials() }}
+        <button class="avatar" (click)="openMenu.set(!openMenu())" [attr.aria-expanded]="openMenu()"
+          [attr.aria-label]="'Account menu for ' + profile.name()">
+          @if (profile.avatarUrl(); as url) {
+            <img [src]="url" alt="" />
+          } @else {
+            {{ profile.initials() }}
+          }
         </button>
       } @else {
         <button class="btn quiet" (click)="openMenu.set(!openMenu())" [attr.aria-expanded]="openMenu()">Sign in</button>
@@ -19,7 +25,16 @@ import { SupabaseService } from '../core/supabase.service';
       @if (openMenu()) {
         <div class="pop" role="dialog">
           @if (sb.user(); as user) {
-            <p class="pop-email">{{ user.email }}</p>
+            <div class="pop-who">
+              <span class="avatar lg" aria-hidden="true">
+                @if (profile.avatarUrl(); as url) { <img [src]="url" alt="" /> } @else { {{ profile.initials() }} }
+              </span>
+              <span>
+                <strong>{{ profile.name() }}</strong>
+                <span class="pop-email">{{ user.email }}</span>
+              </span>
+            </div>
+            <button class="pop-item" (click)="editProfile.emit(); openMenu.set(false)">Edit profile</button>
             <button class="pop-item" (click)="exportCsv.emit(); openMenu.set(false)">Export CSV</button>
             <button class="pop-item" (click)="sb.signOut(); openMenu.set(false)">Sign out</button>
           } @else {
@@ -28,6 +43,12 @@ import { SupabaseService } from '../core/supabase.service';
                 <button type="button" [class.on]="mode() === 'login'" (click)="mode.set('login')">Sign in</button>
                 <button type="button" [class.on]="mode() === 'signup'" (click)="mode.set('signup')">Create account</button>
               </div>
+              @if (mode() === 'signup') {
+                <div class="grid2">
+                  <label>First name <input name="first" [(ngModel)]="firstName" autocomplete="given-name" /></label>
+                  <label>Last name <input name="last" [(ngModel)]="lastName" autocomplete="family-name" /></label>
+                </div>
+              }
               <label>Email <input type="email" name="email" [(ngModel)]="email" required autocomplete="email" /></label>
               <label>Password
                 <input type="password" name="password" [(ngModel)]="password" required
@@ -46,8 +67,10 @@ import { SupabaseService } from '../core/supabase.service';
 })
 export class AccountMenu {
   protected readonly sb = inject(SupabaseService);
+  protected readonly profile = inject(ProfileService);
   private readonly el = inject(ElementRef<HTMLElement>);
   readonly exportCsv = output<void>();
+  readonly editProfile = output<void>();
 
   protected readonly openMenu = signal(false);
   protected readonly mode = signal<'login' | 'signup'>('login');
@@ -56,8 +79,8 @@ export class AccountMenu {
   protected readonly isError = signal(false);
   protected email = '';
   protected password = '';
-
-  protected readonly initials = computed(() => (this.sb.user()?.email ?? '?').slice(0, 2).toUpperCase());
+  protected firstName = '';
+  protected lastName = '';
 
   outside(e: Event): void {
     if (this.openMenu() && !this.el.nativeElement.contains(e.target as Node)) this.openMenu.set(false);
@@ -71,7 +94,7 @@ export class AccountMenu {
         await this.sb.signIn(this.email, this.password);
         this.openMenu.set(false);
       } else {
-        const needsConfirm = await this.sb.signUp(this.email, this.password);
+        const needsConfirm = await this.sb.signUp(this.email, this.password, this.firstName, this.lastName);
         this.isError.set(false);
         this.message.set(needsConfirm ? 'Account created. Check your email for the confirmation link.' : 'Account created.');
       }

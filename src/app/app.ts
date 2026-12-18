@@ -10,6 +10,8 @@ import { AppTable } from './components/app-table';
 import { AppEditor, SavedEvent } from './components/app-editor';
 import { Board } from './components/board';
 import { Overview } from './components/overview';
+import { ProfileEditor } from './components/profile-editor';
+import { ProfileService } from './core/profile.service';
 
 type View = 'overview' | 'board' | 'list';
 type Theme = 'light' | 'dark';
@@ -31,10 +33,10 @@ function writeStore(key: string, value: string): void {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, AccountMenu, AppTable, AppEditor, Board, Overview],
+  imports: [FormsModule, AccountMenu, AppTable, AppEditor, Board, Overview, ProfileEditor],
   templateUrl: './app.html',
   host: {
-    '(document:keydown.escape)': 'editing.set(null)',
+    '(document:keydown.escape)': 'editing.set(null); profileOpen.set(false)',
     '(document:keydown)': 'shortcut($event)',
     '(window:hashchange)': 'syncView()',
   },
@@ -42,6 +44,8 @@ function writeStore(key: string, value: string): void {
 export class App {
   protected readonly sb = inject(SupabaseService);
   protected readonly svc = inject(ApplicationsService);
+  protected readonly profiles = inject(ProfileService);
+  protected readonly profileOpen = signal(false);
 
   protected readonly views: { key: View; label: string }[] = [
     { key: 'overview', label: 'Overview' },
@@ -66,6 +70,8 @@ export class App {
 
   private readonly displayed = computed(() => applyGhosting(this.svc.applications()));
   protected readonly insights = computed(() => computeInsights(this.displayed()));
+  protected readonly targetSalary = computed(() => this.profiles.profile()?.target_salary ?? null);
+  protected readonly workStyles = computed(() => this.profiles.profile()?.preferred_location_types ?? []);
 
   protected readonly filtered = computed(() =>
     filterApplications(this.displayed(), {
@@ -117,13 +123,23 @@ export class App {
     setTimeout(() => this.toast() === msg && this.toast.set(null), 2800);
   }
 
+  openProfile(): void {
+    this.editing.set(null);
+    this.profileOpen.set(true);
+  }
+
+  profileSaved(): void {
+    this.profileOpen.set(false);
+    this.flash('Profile saved');
+  }
+
   /** Press N anywhere outside a field to start a new application. */
   shortcut(e: KeyboardEvent): void {
     if (e.key !== 'n' && e.key !== 'N') return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-    if (this.editing() !== null) return;
+    if (this.editing() !== null || this.profileOpen()) return;
     e.preventDefault();
     this.newApplication();
   }
@@ -154,7 +170,7 @@ export class App {
     const rows = this.svc.applications();
     const cols = [
       'applied_date', 'company', 'title', 'status', 'location_type', 'location_detail',
-      'salary_min', 'salary_max', 'link_url', 'next_follow_up_date', 'description_short', 'notes',
+      'salary_min', 'salary_max', 'commute_minutes', 'office_days', 'link_url', 'next_follow_up_date', 'description_short', 'notes',
     ] as const;
     const esc = (v: unknown) => {
       const s = v == null ? '' : String(v);
