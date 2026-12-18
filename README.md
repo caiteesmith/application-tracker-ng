@@ -1,4 +1,4 @@
-# JobSpawn 🧙‍♂️
+# JobSpawn
 
 *A focused job application tracker built with Angular and Supabase.*
 

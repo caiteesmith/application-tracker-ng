@@ -1,7 +1,5 @@
-// Supabase project settings. The anon key is safe to ship to the browser:
-// Row-Level Security (see supabase/schema.sql) is what protects the data.
 export const environment = {
-  supabaseUrl: 'https://YOUR-PROJECT.supabase.co',
-  supabaseAnonKey: 'YOUR-ANON-KEY',
+  supabaseUrl: 'https://hbgrpkrljihhyqunjjfp.supabase.co',
+  supabaseAnonKey: 'sb_publishable_63HegcB01B2XHwsI-rgGrg_xbrWsRXh',
   screenshotBucket: 'screenshots',
 };

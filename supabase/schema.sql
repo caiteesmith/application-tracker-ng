@@ -1,9 +1,32 @@
--- Run once in the Supabase SQL editor. Safe to re-run.
--- The Streamlit app connected straight to Postgres and filtered by user_id in code.
--- The Angular app talks to Supabase from the browser with the anon key, so
--- Row-Level Security is now what keeps each user's data private.
+-- Tables (skipped if they already exist from the Streamlit app)
+create table if not exists public.applications (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  company text not null,
+  title text not null,
+  location_type text,
+  location_detail text,
+  salary_min numeric,
+  salary_max numeric,
+  link_url text,
+  status text not null default 'Applied',
+  description_short text,
+  notes text,
+  applied_date date,
+  next_follow_up_date date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
 
--- 1. Row-Level Security on the existing tables -----------------------------
+create table if not exists public.snapshots (
+  id bigint generated always as identity primary key,
+  application_id bigint not null references public.applications(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  image_path text not null,
+  captured_at timestamptz not null default now()
+);
+
+-- Row-Level Security: each user sees only their own rows
 alter table public.applications enable row level security;
 alter table public.snapshots    enable row level security;
 
@@ -19,8 +42,7 @@ create policy "own snapshots" on public.snapshots
   using      ((select auth.uid())::text = user_id::text)
   with check ((select auth.uid())::text = user_id::text);
 
--- 2. Private bucket for job-posting screenshots ----------------------------
--- Files are stored as <user_id>/<application_id>/<timestamp>_<name>.
+-- Private bucket for screenshots, stored as <user_id>/<app_id>/<file>
 insert into storage.buckets (id, name, public)
 values ('screenshots', 'screenshots', false)
 on conflict (id) do nothing;
