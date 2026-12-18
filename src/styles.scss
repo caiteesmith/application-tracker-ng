@@ -152,6 +152,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
   white-space: nowrap;
   font-family: 'Bricolage Grotesque Variable', sans-serif; font-weight: 700; font-size: 18px;
   letter-spacing: -0.02em; color: var(--ink); text-decoration: none;
+  span { color: var(--accent); }
 }
 .tabs {
   display: flex; gap: 4px;

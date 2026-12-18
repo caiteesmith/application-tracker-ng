@@ -13,7 +13,7 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
     <section class="hero">
       @if (i.sent) {
         <h1 class="hero-line">
-          {{ i.sent }} applications in {{ i.weeksSearching }} {{ i.weeksSearching === 1 ? 'week' : 'weeks' }}.
+          🔮 {{ i.sent }} applications in {{ i.weeksSearching }} {{ i.weeksSearching === 1 ? 'week' : 'weeks' }}.
           <span class="soft">{{ i.replied }} replied, {{ i.interviewed }} reached an interview{{ i.offers ? ', ' + i.offers + (i.offers === 1 ? ' offer' : ' offers') : '' }}.</span>
         </h1>
       } @else {
@@ -81,8 +81,8 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
 
           <dl class="sal-facts">
             <div><dt>Median midpoint</dt><dd>{{ k(i.salary.medianMid!) }}</dd></div>
-            <div><dt>Lowest seen</dt><dd>{{ k(i.salary.lowest!) }}</dd></div>
             <div><dt>Highest seen</dt><dd>{{ k(i.salary.highest!) }}</dd></div>
+            <div><dt>Lowest seen</dt><dd>{{ k(i.salary.lowest!) }}</dd></div>
             <div><dt>Roles that replied</dt><dd>{{ i.salary.avgMidReplied ? k(i.salary.avgMidReplied) : '?' }}</dd></div>
             @if (target(); as t) {
               <div class="wide"><dt>Range reaches your target</dt><dd>{{ atOrAbove() }} <small>of {{ i.salary.listed }} with listed pay</small></dd></div>
