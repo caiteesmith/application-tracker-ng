@@ -1,0 +1,81 @@
+<header class="topbar">
+  <a class="brand" href="#overview" (click)="go('overview')">Application Tracker</a>
+
+  <nav class="tabs" aria-label="Views">
+    @for (v of views; track v.key) {
+      <a [href]="'#' + v.key" [class.on]="view() === v.key" [attr.aria-current]="view() === v.key ? 'page' : null"
+        (click)="$event.preventDefault(); go(v.key)">{{ v.label }}</a>
+    }
+  </nav>
+
+  <div class="top-actions">
+    <button class="icon-btn" (click)="toggleTheme()" [attr.aria-label]="theme() === 'light' ? 'Use dark theme' : 'Use light theme'">
+      @if (theme() === 'light') {
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1Z" /></svg>
+      } @else {
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" /><path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.6 1.6M14.4 14.4 16 16M4 16l1.6-1.6M14.4 5.6 16 4" /></svg>
+      }
+    </button>
+    <button class="btn primary new-btn" (click)="newApplication()" [disabled]="svc.isDemo()"
+      [title]="svc.isDemo() ? 'Sign in to add applications' : 'New application (N)'">New<span class="hide-sm">&nbsp;application</span></button>
+    <app-account-menu (exportCsv)="exportCsv()" />
+  </div>
+</header>
+
+@if (svc.isDemo() && sb.ready()) {
+  <div class="demo-strip">You're looking at sample data. Sign in to track your own applications.</div>
+}
+@if (svc.error(); as e) {
+  <div class="demo-strip error">Couldn't load your applications: {{ e }}. Refresh to try again.</div>
+}
+
+<main [attr.data-view]="view()">
+  @switch (view()) {
+    @case ('overview') {
+      <app-overview [data]="insights()" [canAdd]="!svc.isDemo()" (open)="open($event)" (add)="newApplication()" />
+    }
+    @default {
+      <div class="toolbar">
+        <input class="search" type="search" placeholder="Search company, title, or notes"
+          [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search applications" />
+        <div class="seg" role="group" aria-label="Location">
+          @for (l of ['All', 'Remote', 'Hybrid', 'Onsite']; track l) {
+            <button [class.on]="location() === l" (click)="location.set(l)">{{ l }}</button>
+          }
+        </div>
+        @if (view() === 'list') {
+          <select [ngModel]="status()" (ngModelChange)="status.set($event)" aria-label="Status">
+            <option value="All">All statuses</option>
+            @for (s of statusOptions; track s) { <option [value]="s">{{ s }}</option> }
+          </select>
+        }
+        <span class="result-count">{{ filtered().length }} shown</span>
+      </div>
+
+      @if (!svc.isDemo() && !svc.loading() && svc.applications().length === 0) {
+        <div class="first-run">
+          <h2>No applications yet</h2>
+          <p>Add one and it shows up here. Press <kbd>N</kbd> any time to add another.</p>
+          <button class="btn primary new-btn" (click)="newApplication()">Add your first application</button>
+        </div>
+      } @else if (view() === 'board') {
+        <app-board [apps]="filtered()" [readonly]="svc.isDemo()" (open)="open($event)" (move)="move($event)" />
+      } @else {
+        <app-table [rows]="filtered()" [selectedId]="editing()" (select)="open($event)" />
+      }
+    }
+  }
+</main>
+
+@if (toast(); as t) {
+  <div class="toast" role="status">{{ t }}</div>
+}
+
+@if (editing() !== null) {
+  <div class="scrim" (click)="editing.set(null)"></div>
+  <app-editor
+    [app]="editingApp()"
+    [readonly]="svc.isDemo()"
+    (closed)="editing.set(null)"
+    (saved)="onSaved($event)" />
+}
