@@ -8,12 +8,16 @@ export interface BreakdownRow {
   rate: number; // 0..1
 }
 
-export type AttentionReason = 'overdue' | 'due-soon' | 'ghosting-soon' | 'gone-quiet';
-
-export interface AttentionItem {
-  app: Application;
-  reason: AttentionReason;
-  days: number;
+export interface SalaryStats {
+  listed: number; // sent applications with any pay listed
+  avgMin: number | null;
+  avgMax: number | null;
+  lowest: number | null;
+  highest: number | null;
+  medianMid: number | null;
+  avgMidReplied: number | null;
+  /** One point per listed application, for the strip plot. */
+  points: { mid: number; lo: number; hi: number; replied: boolean; company: string }[];
 }
 
 export interface CalendarDay {
@@ -47,9 +51,8 @@ export interface Insights {
   byLocation: BreakdownRow[];
   byRole: BreakdownRow[];
   bySalary: BreakdownRow[];
-  avgMidAll: number | null;
-  avgMidReplied: number | null;
-  attention: AttentionItem[];
+  salary: SalaryStats;
+  followUpsDue: number;
 }
 
 const sentOnly = (apps: Application[]) => apps.filter((a) => a.status !== 'Wishlist');
@@ -111,31 +114,25 @@ function salaryBand(a: Application): string {
   return SALARY_BANDS[3];
 }
 
-function attentionFor(a: Application, today: Date): AttentionItem | null {
-  if (CLOSED_STATUSES.has(a.status) || a.status === 'Wishlist') return null;
-
-  const follow = parseDate(a.next_follow_up_date);
-  if (follow) {
-    const d = daysBetween(today, follow);
-    if (d < 0) return { app: a, reason: 'overdue', days: -d };
-    if (d <= 3) return { app: a, reason: 'due-soon', days: d };
-  }
-
-  const applied = parseDate(a.applied_date);
-  if (a.status === 'Applied' && applied) {
-    const age = daysBetween(applied, today);
-    if (age >= 21) return { app: a, reason: 'ghosting-soon', days: age };
-  }
-
-  const updated = parseDate(a.updated_at ?? null);
-  if (rank(a) >= 1 && updated) {
-    const quiet = daysBetween(updated, today);
-    if (quiet >= 10) return { app: a, reason: 'gone-quiet', days: quiet };
-  }
-  return null;
+function salaryStats(apps: Application[]): SalaryStats {
+  const withPay = apps.filter((a) => midpoint(a) !== null);
+  const mins = withPay.map((a) => a.salary_min || null).filter((n): n is number => n !== null);
+  const maxs = withPay.map((a) => a.salary_max || null).filter((n): n is number => n !== null);
+  const all = [...mins, ...maxs];
+  return {
+    listed: withPay.length,
+    avgMin: avg(mins),
+    avgMax: avg(maxs),
+    lowest: all.length ? Math.min(...all) : null,
+    highest: all.length ? Math.max(...all) : null,
+    medianMid: median(withPay.map((a) => midpoint(a)!)),
+    avgMidReplied: avg(withPay.filter(isReply).map(midpoint)),
+    points: withPay.map((a) => {
+      const mid = midpoint(a)!;
+      return { mid, lo: a.salary_min || mid, hi: a.salary_max || mid, replied: isReply(a), company: a.company };
+    }),
+  };
 }
-
-const ATTENTION_ORDER: AttentionReason[] = ['overdue', 'due-soon', 'gone-quiet', 'ghosting-soon'];
 
 export function computeInsights(all: Application[], today = startOfToday()): Insights {
   const apps = sentOnly(all);
@@ -197,10 +194,10 @@ export function computeInsights(all: Application[], today = startOfToday()): Ins
     calendar.push(col);
   }
 
-  const attention = all
-    .map((a) => attentionFor(a, today))
-    .filter((x): x is AttentionItem => !!x)
-    .sort((a, b) => ATTENTION_ORDER.indexOf(a.reason) - ATTENTION_ORDER.indexOf(b.reason) || b.days - a.days);
+  const followUpsDue = all.filter((a) => {
+    const f = parseDate(a.next_follow_up_date);
+    return !!f && f <= today && !CLOSED_STATUSES.has(a.status) && a.status !== 'Wishlist';
+  }).length;
 
   return {
     sent,
@@ -227,8 +224,7 @@ export function computeInsights(all: Application[], today = startOfToday()): Ins
     byLocation: breakdown(apps, (a) => a.location_type ?? 'Unknown', ['Remote', 'Hybrid', 'Onsite', 'Unknown']),
     byRole: breakdown(apps, (a) => normalizeJobTitle(a.title)).slice(0, 6),
     bySalary: breakdown(apps, salaryBand, SALARY_BANDS),
-    avgMidAll: avg(apps.map(midpoint)),
-    avgMidReplied: avg(apps.filter(isReply).map(midpoint)),
-    attention,
+    salary: salaryStats(apps),
+    followUpsDue,
   };
 }

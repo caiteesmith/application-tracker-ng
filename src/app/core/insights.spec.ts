@@ -65,20 +65,37 @@ describe('computeInsights', () => {
     expect(i.calendar[51][5].future).toBe(true);
   });
 
-  it('queues what needs attention, most urgent first', () => {
-    const q = computeInsights(
+  it('summarizes advertised pay across sent applications', () => {
+    const s = computeInsights(
       [
-        app({ company: 'Old', status: 'Applied', applied_date: '2026-11-24' }),
-        app({ company: 'Late', next_follow_up_date: '2026-12-15', applied_date: '2026-12-10' }),
-        app({ company: 'Quiet', status: 'Interview 1', updated_at: '2026-12-01T00:00:00Z', applied_date: '2026-11-28' }),
-        app({ company: 'Done', status: 'Rejected', next_follow_up_date: '2026-12-01' }),
+        app({ salary_min: 100000, salary_max: 120000, status: 'Rejected' }),
+        app({ salary_min: 140000, salary_max: 160000 }),
+        app({ salary_max: 90000 }),
+        app({}),
+        app({ status: 'Wishlist', salary_min: 300000, salary_max: 400000 }),
       ],
       today,
-    ).attention;
-    expect(q.map((x) => [x.app.company, x.reason, x.days])).toEqual([
-      ['Late', 'overdue', 3],
-      ['Quiet', 'gone-quiet', 17],
-      ['Old', 'ghosting-soon', 24],
-    ]);
+    ).salary;
+    expect(s.listed).toBe(3);
+    expect(s.avgMin).toBe(120000);
+    expect(s.avgMax).toBeCloseTo((120000 + 160000 + 90000) / 3);
+    expect(s.lowest).toBe(90000);
+    expect(s.highest).toBe(160000);
+    expect(s.medianMid).toBe(110000); // midpoints 110k, 150k, 90k
+    expect(s.avgMidReplied).toBe(110000);
+    expect(s.points).toHaveLength(3);
+  });
+
+  it('counts follow-ups that are due, skipping closed applications', () => {
+    const n = computeInsights(
+      [
+        app({ next_follow_up_date: '2026-12-18' }),
+        app({ next_follow_up_date: '2026-12-10', status: 'Interview 1' }),
+        app({ next_follow_up_date: '2026-12-25' }),
+        app({ next_follow_up_date: '2026-12-01', status: 'Rejected' }),
+      ],
+      today,
+    ).followUpsDue;
+    expect(n).toBe(2);
   });
 });

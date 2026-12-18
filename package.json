@@ -2,6 +2,7 @@
   "name": "application-tracker-ng",
   "version": "0.0.0",
   "scripts": {
+    "dev": "ng serve",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
@@ -31,5 +32,8 @@
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": "^22.22.3 || >=24.15.0"
   }
 }

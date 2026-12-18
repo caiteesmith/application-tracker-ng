@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { DatePipe, PercentPipe } from '@angular/common';
-import { AttentionItem, BreakdownRow, Insights } from '../core/insights';
+import { BreakdownRow, Insights } from '../core/insights';
 import { Application } from '../core/models';
 
 type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
@@ -30,6 +30,8 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
         <div><dt>Weekly streak</dt><dd>{{ i.weekStreak }}<small>{{ i.weekStreak === 1 ? 'week' : 'weeks' }}</small></dd></div>
         <div><dt>Last applied</dt><dd>{{ lastApplied() }}</dd></div>
         <div><dt>Typical wait for a reply</dt><dd>{{ i.medianReplyDays ?? '?' }}<small>days</small></dd></div>
+        <div><dt>Still open</dt><dd>{{ i.active }}<small>in progress</small></dd></div>
+        <div [class.pulse-due]="i.followUpsDue > 0"><dt>Follow-ups due</dt><dd>{{ i.followUpsDue }}</dd></div>
       </dl>
     </section>
 
@@ -52,22 +54,35 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
     </section>
 
     <div class="split">
-      <section class="sheet attention">
+      <section class="sheet salary">
         <header class="sheet-head">
-          <h2>Needs attention</h2>
-          <span class="count">{{ i.attention.length }}</span>
+          <h2>Salary</h2>
+          <span class="sal-note">{{ i.salary.listed }} of {{ i.sent }} listed pay</span>
         </header>
-        @for (item of i.attention.slice(0, 8); track item.app.id) {
-          <button class="att-row" (click)="open.emit(item.app)" [attr.data-reason]="item.reason">
-            <span class="att-dot"></span>
-            <span class="att-main">
-              <strong>{{ item.app.company }}</strong>
-              <span>{{ item.app.title }}</span>
-            </span>
-            <span class="att-why">{{ reason(item) }}</span>
-          </button>
-        } @empty {
-          <p class="empty-note">Nothing waiting on you. Follow-ups that come due, quiet interviews, and applications close to ghosting show up here.</p>
+        @if (i.salary.listed) {
+          <p class="sal-big">{{ k(i.salary.avgMin ?? i.salary.avgMax!) }}–{{ k(i.salary.avgMax ?? i.salary.avgMin!) }}</p>
+          <p class="sal-sub">Average advertised range</p>
+
+          <div class="strip" role="img" [attr.aria-label]="'Advertised pay from ' + k(i.salary.lowest!) + ' to ' + k(i.salary.highest!)">
+            @if (i.salary.avgMin && i.salary.avgMax) {
+              <span class="strip-band" [style.left.%]="pos(i.salary.avgMin)" [style.width.%]="pos(i.salary.avgMax) - pos(i.salary.avgMin)"></span>
+            }
+            @for (p of i.salary.points; track $index) {
+              <span class="strip-tick" [class.replied]="p.replied" [style.left.%]="pos(p.mid)"
+                [title]="p.company + ': ' + k(p.lo) + (p.hi !== p.lo ? '–' + k(p.hi) : '')"></span>
+            }
+          </div>
+          <div class="strip-axis"><span>{{ k(i.salary.lowest!) }}</span><span>{{ k(i.salary.highest!) }}</span></div>
+          <p class="strip-key"><i class="replied"></i> replied <i></i> no reply yet <i class="band"></i> average range</p>
+
+          <dl class="sal-facts">
+            <div><dt>Median midpoint</dt><dd>{{ k(i.salary.medianMid!) }}</dd></div>
+            <div><dt>Lowest seen</dt><dd>{{ k(i.salary.lowest!) }}</dd></div>
+            <div><dt>Highest seen</dt><dd>{{ k(i.salary.highest!) }}</dd></div>
+            <div><dt>Roles that replied</dt><dd>{{ i.salary.avgMidReplied ? k(i.salary.avgMidReplied) : '?' }}</dd></div>
+          </dl>
+        } @else {
+          <p class="empty-note">Add a salary range to an application to see what roles are paying.</p>
         }
       </section>
 
@@ -90,12 +105,6 @@ type BreakdownKey = 'byLocation' | 'byRole' | 'bySalary';
           </div>
         } @empty {
           <p class="empty-note">No applications sent yet.</p>
-        }
-        @if (tab() === 'bySalary' && i.avgMidAll) {
-          <p class="bd-foot">
-            Average advertised pay is {{ k(i.avgMidAll) }}.
-            @if (i.avgMidReplied) { Roles that replied average {{ k(i.avgMidReplied) }}. }
-          </p>
         }
       </section>
 
@@ -193,18 +202,10 @@ export class Overview {
     return `$${Math.round(n / 1000)}k`;
   }
 
-  reason(item: AttentionItem): string {
-    const d = item.days;
-    const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-    switch (item.reason) {
-      case 'overdue':
-        return `Follow-up ${plural(d, 'day')} overdue`;
-      case 'due-soon':
-        return d === 0 ? 'Follow up today' : `Follow up in ${plural(d, 'day')}`;
-      case 'gone-quiet':
-        return `${item.app.status}, quiet for ${plural(d, 'day')}`;
-      case 'ghosting-soon':
-        return `No reply in ${d} days`;
-    }
+  /** Position on the salary strip, 0..100, with a little padding at the ends. */
+  pos(v: number): number {
+    const { lowest, highest } = this.data().salary;
+    if (lowest === null || highest === null || highest === lowest) return 50;
+    return 3 + ((v - lowest) / (highest - lowest)) * 94;
   }
 }
