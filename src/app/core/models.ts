@@ -2,6 +2,7 @@ export const STATUS_OPTIONS = [
   'Wishlist',
   'Applied',
   'Recruiter Screen',
+  'Technical Assessment',
   'Interview 1',
   'Interview 2+',
   'Final Round',
@@ -18,6 +19,7 @@ export const LOCATION_TYPES = ['Remote', 'Hybrid', 'Onsite', 'Unknown'] as const
 export const GHOSTABLE_STATUSES = new Set<string>([
   'Applied',
   'Recruiter Screen',
+  'Technical Assessment',
   'Interview 1',
   'Interview 2+',
   'Final Round',
@@ -74,6 +76,7 @@ export const NO_REPLY_STATUSES = new Set<string>(['Wishlist', 'Applied', 'Ghoste
 export const STAGE_RANK: Record<string, number> = {
   Applied: 0,
   'Recruiter Screen': 1,
+  'Technical Assessment': 2,
   'Interview 1': 2,
   'Interview 2+': 3,
   'Final Round': 4,
@@ -91,7 +94,7 @@ export const BOARD_COLUMNS: BoardColumn[] = [
   { key: 'wishlist', label: 'Wishlist', statuses: ['Wishlist'] },
   { key: 'applied', label: 'Applied', statuses: ['Applied'] },
   { key: 'screen', label: 'Screening', statuses: ['Recruiter Screen'] },
-  { key: 'interview', label: 'Interviewing', statuses: ['Interview 1', 'Interview 2+', 'Final Round'] },
+  { key: 'interview', label: 'Interviewing', statuses: ['Technical Assessment', 'Interview 1', 'Interview 2+', 'Final Round'] },
   { key: 'offer', label: 'Offer', statuses: ['Offer', 'Accepted'] },
   { key: 'closed', label: 'Closed', statuses: ['Rejected', 'Withdrawn', 'Ghosted'] },
 ];

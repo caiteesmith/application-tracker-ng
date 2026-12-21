@@ -17,6 +17,7 @@
 
   --s-applied: var(--accent);
   --s-screen: #3d67c9;
+  --s-assessment: #0b78a6;
   --s-interview: #0f8a82;
   --s-final: #1d7f52;
   --s-offer: #2c9a3f;
@@ -46,6 +47,7 @@
   --focus: #7da2ff;
 
   --s-screen: #7aa2ff;
+  --s-assessment: #56c2ec;
   --s-interview: #3fd0c4;
   --s-final: #4cc98a;
   --s-offer: #7fdc6a;
@@ -131,6 +133,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
   color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent);
   &[data-status='Applied'] { --c: var(--s-applied); }
   &[data-status='Recruiter Screen'] { --c: var(--s-screen); }
+  &[data-status='Technical Assessment'] { --c: var(--s-assessment); }
   &[data-status='Interview 1'], &[data-status='Interview 2+'] { --c: var(--s-interview); }
   &[data-status='Final Round'] { --c: var(--s-final); }
   &[data-status='Offer'] { --c: var(--s-offer); }

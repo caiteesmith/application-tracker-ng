@@ -43,7 +43,7 @@ const ROWS: Row[] = [
   ['Three Broomsticks', 'Web Developer', 'Applied', 'Onsite', 1, 1],
   ['Puddifoot’s', 'Front End Developer', 'Ghosted', 'Onsite', 90, 90],
   ['Gladrags Wizardwear', 'Senior Software Engineer', 'Applied', 'Hybrid', 4, 4, [135000, 150000]],
-  ['Magical Menagerie', 'Software Engineer', 'Recruiter Screen', 'Hybrid', 25, 19],
+  ['Magical Menagerie', 'Software Engineer', 'Technical Assessment', 'Hybrid', 25, 6],
   ['Scrivenshaft’s', 'Backend Engineer II', 'Rejected', 'Remote', 36, 30, [110000, 130000]],
   ['Wiseacre’s Wizarding Equipment', 'Full Stack Developer', 'Applied', 'Remote', 11, 11],
   ['Dervish & Banges', 'Software Engineer', 'Ghosted', 'Remote', 64, 64],

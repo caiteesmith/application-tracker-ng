@@ -112,4 +112,10 @@ describe('computeInsights', () => {
     expect(i.avgCommute).toBe(45);
     expect(i.commuteCount).toBe(2);
   });
+
+  it('counts a technical assessment as reaching the interview stage', () => {
+    const i = computeInsights([app({ status: 'Technical Assessment' }), app({ status: 'Applied' })], today);
+    expect(i.replied).toBe(1);
+    expect(i.interviewed).toBe(1);
+  });
 });

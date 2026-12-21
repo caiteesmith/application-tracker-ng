@@ -45,13 +45,14 @@ describe('applyGhosting', () => {
       [
         app({ status: 'Applied', applied_date: '2026-11-18' }),
         app({ status: 'Interview 1', applied_date: '2026-11-01' }),
+        app({ status: 'Technical Assessment', applied_date: '2026-11-01' }),
         app({ status: 'Applied', applied_date: '2026-11-19' }),
         app({ status: 'Rejected', applied_date: '2026-01-01' }),
         app({ status: 'Applied', applied_date: null }),
       ],
       today,
     );
-    expect(out.map((a) => a.status)).toEqual(['Ghosted', 'Ghosted', 'Applied', 'Rejected', 'Applied']);
+    expect(out.map((a) => a.status)).toEqual(['Ghosted', 'Ghosted', 'Ghosted', 'Applied', 'Rejected', 'Applied']);
   });
 });
 
